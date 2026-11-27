@@ -1,11 +1,22 @@
+
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Image, SafeAreaView, ScrollView,
-  StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
+import AdminDashboard from './src/screens/AdminDashboard';
 
 type Appartement = {
   id: string;
@@ -25,8 +36,12 @@ type Appartement = {
   updated_at?: string | null;
 };
 
+type Tab = 'Accueil' | 'Compte' | 'Administration';
+
+const ADMIN_ID = 'f711c5aa-8f0f-4f39-8abf-21ff8842d9fa';
 const gold = '#C9A45C';
 const dark = '#101010';
+
 const formatCfa = (value: number | null) =>
   `${Number(value ?? 0).toLocaleString('fr-FR')} F CFA`;
 
@@ -36,89 +51,225 @@ export default function App() {
   const [loadingApartments, setLoadingApartments] = useState(false);
   const [items, setItems] = useState<Appartement[]>([]);
   const [selected, setSelected] = useState<Appartement | null>(null);
-  const [tab, setTab] = useState<'Accueil' | 'Compte'>('Accueil');
+  const [tab, setTab] = useState<Tab>('Accueil');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [signup, setSignup] = useState(false);
 
+  const isAdmin = session?.user.id === ADMIN_ID;
+
   useEffect(() => {
     let mounted = true;
+
     supabase.auth.getSession().then(({ data, error }) => {
       if (!mounted) return;
-      if (error) Alert.alert('Session', error.message);
+
+      if (error) {
+        Alert.alert('Session', error.message);
+      }
+
       setSession(data.session);
       setBusy(false);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
+
+      if (!nextSession) {
+        setTab('Compte');
+        setSelected(null);
+      }
     });
-    return () => { mounted = false; subscription.unsubscribe(); };
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const loadApartments = useCallback(async () => {
+    if (!session) {
+      setItems([]);
+      return;
+    }
+
     setLoadingApartments(true);
-    // Table et colonnes relevées dans le projet Supabase existant.
+
     const { data, error } = await supabase
       .from('Appartement')
-      .select('id, nom, type, quartier, adresse, localisation, description, prix_nuit, capacite, nombre_chambres, nombre_salles_bain, image_url, disponible, created_at, updated_at')
+      .select(
+        'id, nom, type, quartier, adresse, localisation, description, prix_nuit, capacite, nombre_chambres, nombre_salles_bain, image_url, disponible, created_at, updated_at'
+      )
       .eq('disponible', true)
       .order('created_at', { ascending: false });
 
     if (error) {
-      Alert.alert('Catalogue BARA’A', `Impossible de charger les appartements : ${error.message}`);
+      Alert.alert(
+        'Catalogue BARA’A',
+        `Impossible de charger les appartements : ${error.message}`
+      );
       setItems([]);
     } else {
       setItems((data ?? []) as Appartement[]);
     }
+
     setLoadingApartments(false);
-  }, []);
+  }, [session]);
 
   useEffect(() => {
-    if (session) loadApartments();
-    else setItems([]);
+    if (session) {
+      loadApartments();
+    } else {
+      setItems([]);
+    }
   }, [loadApartments, session]);
 
   async function authenticate() {
     if (!email.trim() || !password) {
-      Alert.alert('Compte', 'Saisis ton adresse e-mail et ton mot de passe.');
+      Alert.alert(
+        'Compte',
+        'Saisis ton adresse e-mail et ton mot de passe.'
+      );
       return;
     }
+
     const result = signup
-      ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } })
-      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (result.error) Alert.alert('Compte', result.error.message);
-    else if (signup && !result.data.session) Alert.alert('Confirmation', 'Vérifie ta boîte e-mail pour confirmer ton compte.');
+      ? await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: fullName.trim() },
+          },
+        })
+      : await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+    if (result.error) {
+      Alert.alert('Compte', result.error.message);
+    } else if (signup && !result.data.session) {
+      Alert.alert(
+        'Confirmation',
+        'Vérifie ta boîte e-mail pour confirmer ton compte.'
+      );
+    }
   }
 
-  if (busy) return <SafeAreaView style={styles.center}><ActivityIndicator color={gold} size="large" /></SafeAreaView>;
+  async function logout() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      Alert.alert('Déconnexion', error.message);
+    } else {
+      setTab('Compte');
+      setSelected(null);
+    }
+  }
+
+  if (busy) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <ActivityIndicator color={gold} size="large" />
+      </SafeAreaView>
+    );
+  }
+
+  if (tab === 'Administration' && session && isAdmin) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <StatusBar style="light" />
+        <AdminDashboard
+          session={session}
+          onBack={() => setTab('Accueil')}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="light" />
+
       <View style={styles.header}>
         <Text style={styles.logo}>BARA’A</Text>
-        <Text style={styles.tag}>CONFORT · SÉCURITÉ · SÉRÉNITÉ</Text>
+        <Text style={styles.tag}>
+          CONFORT · SÉCURITÉ · SÉRÉNITÉ
+        </Text>
       </View>
 
       {selected ? (
         <ScrollView contentContainerStyle={styles.pad}>
-          <TouchableOpacity onPress={() => setSelected(null)}><Text style={styles.link}>‹ Retour au catalogue</Text></TouchableOpacity>
-          {selected.image_url
-            ? <Image source={{ uri: selected.image_url }} style={styles.hero} />
-            : <View style={[styles.hero, styles.placeholder]}><Text style={styles.logo}>BARA’A</Text></View>}
+          <TouchableOpacity onPress={() => setSelected(null)}>
+            <Text style={styles.link}>‹ Retour au catalogue</Text>
+          </TouchableOpacity>
+
+          {selected.image_url ? (
+            <Image
+              source={{ uri: selected.image_url }}
+              style={styles.hero}
+            />
+          ) : (
+            <View style={[styles.hero, styles.placeholder]}>
+              <Text style={styles.logo}>BARA’A</Text>
+            </View>
+          )}
+
           <Text style={styles.title}>{selected.nom}</Text>
-          <Text style={styles.muted}>{[selected.quartier, selected.type].filter(Boolean).join(' · ') || 'Bamako'}</Text>
-          <Text style={styles.body}>{selected.description || 'Appartement meublé proposé par BARA’A.'}</Text>
-          <Text style={styles.price}>{formatCfa(selected.prix_nuit)} / nuit</Text>
-          <Text style={styles.muted}>Capacité : {selected.capacite ?? '—'} personne(s)</Text>
-          <Text style={styles.muted}>Chambres : {selected.nombre_chambres ?? '—'} · Salles de bain : {selected.nombre_salles_bain ?? '—'}</Text>
-          {!!selected.adresse && <Text style={styles.muted}>Adresse : {selected.adresse}</Text>}
-          {!!selected.localisation && <Text style={styles.muted}>Localisation : {selected.localisation}</Text>}
+
+          <Text style={styles.muted}>
+            {[selected.quartier, selected.type]
+              .filter(Boolean)
+              .join(' · ') || 'Bamako'}
+          </Text>
+
+          <Text style={styles.body}>
+            {selected.description ||
+              'Appartement meublé proposé par BARA’A.'}
+          </Text>
+
+          <Text style={styles.price}>
+            {formatCfa(selected.prix_nuit)} / nuit
+          </Text>
+
+          <Text style={styles.muted}>
+            Capacité : {selected.capacite ?? '—'} personne(s)
+          </Text>
+
+          <Text style={styles.muted}>
+            Chambres : {selected.nombre_chambres ?? '—'} ·
+            Salles de bain : {selected.nombre_salles_bain ?? '—'}
+          </Text>
+
+          {!!selected.adresse && (
+            <Text style={styles.muted}>
+              Adresse : {selected.adresse}
+            </Text>
+          )}
+
+          {!!selected.localisation && (
+            <Text style={styles.muted}>
+              Localisation : {selected.localisation}
+            </Text>
+          )}
+
           <View style={styles.notice}>
             <Text style={styles.noticeTitle}>Réservation</Text>
-            <Text style={styles.muted}>La consultation du catalogue est connectée à Supabase. Nous finaliserons l’envoi des demandes après vérification des colonnes exactes de la table reservations, afin de ne pas enregistrer de demandes avec de mauvais champs.</Text>
-            {!session && <Text style={styles.link}>Connecte-toi dans l’onglet Compte pour accéder à ton espace client.</Text>}
+            <Text style={styles.muted}>
+              La consultation du catalogue est connectée à Supabase.
+              L'envoi des demandes sera finalisé après vérification
+              des colonnes exactes de la table reservations.
+            </Text>
+
+            {!session && (
+              <Text style={styles.link}>
+                Connecte-toi dans l'onglet Compte pour accéder à ton
+                espace client.
+              </Text>
+            )}
           </View>
         </ScrollView>
       ) : tab === 'Accueil' ? (
@@ -128,17 +279,52 @@ export default function App() {
           contentContainerStyle={styles.pad}
           onRefresh={loadApartments}
           refreshing={loadingApartments}
-          ListHeaderComponent={<><Text style={styles.title}>Nos appartements</Text><Text style={styles.muted}>Découvrez nos logements meublés à Bamako.</Text></>}
-          ListEmptyComponent={<Text style={styles.muted}>{loadingApartments ? 'Chargement du catalogue…' : 'Aucun appartement disponible pour le moment.'}</Text>}
+          ListHeaderComponent={
+            <>
+              <Text style={styles.title}>Nos appartements</Text>
+              <Text style={styles.muted}>
+                Découvrez nos logements meublés à Bamako.
+              </Text>
+            </>
+          }
+          ListEmptyComponent={
+            <Text style={styles.muted}>
+              {loadingApartments
+                ? 'Chargement du catalogue…'
+                : session
+                  ? 'Aucun appartement disponible pour le moment.'
+                  : 'Connectez-vous pour consulter les appartements.'}
+            </Text>
+          }
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.card} onPress={() => setSelected(item)}>
-              {item.image_url
-                ? <Image source={{ uri: item.image_url }} style={styles.photo} />
-                : <View style={[styles.photo, styles.placeholder]}><Text style={styles.logo}>BARA’A</Text></View>}
+            <TouchableOpacity
+              style={styles.card}
+              onPress={() => setSelected(item)}
+            >
+              {item.image_url ? (
+                <Image
+                  source={{ uri: item.image_url }}
+                  style={styles.photo}
+                />
+              ) : (
+                <View style={[styles.photo, styles.placeholder]}>
+                  <Text style={styles.logo}>BARA’A</Text>
+                </View>
+              )}
+
               <View style={styles.cardContent}>
                 <Text style={styles.cardTitle}>{item.nom}</Text>
-                <Text style={styles.muted}>{[item.quartier, item.type].filter(Boolean).join(' · ') || 'Bamako'}</Text>
-                <Text style={styles.price}>{formatCfa(item.prix_nuit)} / nuit</Text>
+
+                <Text style={styles.muted}>
+                  {[item.quartier, item.type]
+                    .filter(Boolean)
+                    .join(' · ') || 'Bamako'}
+                </Text>
+
+                <Text style={styles.price}>
+                  {formatCfa(item.prix_nuit)} / nuit
+                </Text>
+
                 <Text style={styles.link}>Voir les détails →</Text>
               </View>
             </TouchableOpacity>
@@ -147,52 +333,246 @@ export default function App() {
       ) : (
         <ScrollView contentContainerStyle={styles.pad}>
           <Text style={styles.title}>Mon compte</Text>
-          {session ? <>
-            <Text style={styles.muted}>{session.user.email}</Text>
-            <TouchableOpacity style={styles.button} onPress={() => supabase.auth.signOut()}><Text style={styles.buttonText}>Se déconnecter</Text></TouchableOpacity>
-          </> : <>
-            {signup && <TextInput style={styles.input} placeholder="Nom complet" value={fullName} onChangeText={setFullName} />}
-            <TextInput style={styles.input} placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-            <TextInput style={styles.input} placeholder="Mot de passe" secureTextEntry value={password} onChangeText={setPassword} />
-            <TouchableOpacity style={styles.button} onPress={authenticate}><Text style={styles.buttonText}>{signup ? 'Créer mon compte' : 'Se connecter'}</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setSignup(!signup)}><Text style={styles.link}>{signup ? 'J’ai déjà un compte' : 'Créer un compte client'}</Text></TouchableOpacity>
-          </>}
+
+          {session ? (
+            <>
+              <Text style={styles.muted}>{session.user.email}</Text>
+
+              {isAdmin && (
+                <View style={styles.notice}>
+                  <Text style={styles.noticeTitle}>
+                    Administrateur BARA’A
+                  </Text>
+                  <Text style={styles.muted}>
+                    Ton compte dispose de l'accès à l'espace
+                    administration de l'application.
+                  </Text>
+                </View>
+              )}
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={logout}
+              >
+                <Text style={styles.buttonText}>
+                  Se déconnecter
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              {signup && (
+                <TextInput
+                  style={styles.input}
+                  placeholder="Nom complet"
+                  value={fullName}
+                  onChangeText={setFullName}
+                />
+              )}
+
+              <TextInput
+                style={styles.input}
+                placeholder="E-mail"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+              />
+
+              <TextInput
+                style={styles.input}
+                placeholder="Mot de passe"
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={authenticate}
+              >
+                <Text style={styles.buttonText}>
+                  {signup ? 'Créer mon compte' : 'Se connecter'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={() => setSignup(!signup)}>
+                <Text style={styles.link}>
+                  {signup
+                    ? 'J’ai déjà un compte'
+                    : 'Créer un compte client'}
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
         </ScrollView>
       )}
 
-      {!selected && <View style={styles.nav}>
-        {(['Accueil', 'Compte'] as const).map((name) => (
-          <TouchableOpacity key={name} onPress={() => setTab(name)}><Text style={[styles.navText, tab === name && styles.navActive]}>{name}</Text></TouchableOpacity>
-        ))}
-      </View>}
+      {!selected && (
+        <View style={styles.nav}>
+          {(
+            isAdmin
+              ? (['Accueil', 'Compte', 'Administration'] as Tab[])
+              : (['Accueil', 'Compte'] as Tab[])
+          ).map((name) => (
+            <TouchableOpacity
+              key={name}
+              onPress={() => setTab(name)}
+            >
+              <Text
+                style={[
+                  styles.navText,
+                  tab === name && styles.navActive,
+                ]}
+              >
+                {name === 'Administration' ? 'Admin' : name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F5F0' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: dark },
-  header: { backgroundColor: dark, alignItems: 'center', padding: 17, borderBottomWidth: 2, borderBottomColor: gold },
-  logo: { fontSize: 29, fontWeight: '900', letterSpacing: 5, color: gold },
-  tag: { fontSize: 9, color: '#eee', letterSpacing: 2, marginTop: 5 },
-  pad: { padding: 16, paddingBottom: 30 },
-  title: { fontSize: 24, fontWeight: '800', color: dark, marginVertical: 8 },
-  muted: { color: '#777', fontSize: 13, lineHeight: 20, marginTop: 4 },
-  body: { fontSize: 15, lineHeight: 23, marginTop: 12, color: '#333' },
-  price: { color: '#8A682B', fontWeight: '800', fontSize: 16, marginTop: 9 },
-  card: { backgroundColor: '#fff', borderRadius: 15, overflow: 'hidden', marginTop: 15, borderWidth: 1, borderColor: '#E8E1D4' },
-  photo: { height: 185, width: '100%', backgroundColor: '#ddd' },
-  hero: { height: 245, width: '100%', borderRadius: 14, marginTop: 12 },
-  placeholder: { backgroundColor: dark, alignItems: 'center', justifyContent: 'center' },
-  cardContent: { padding: 14 },
-  cardTitle: { fontSize: 18, fontWeight: '800', color: dark },
-  link: { color: '#8A682B', fontWeight: '800', marginTop: 10 },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 13, marginTop: 10 },
-  button: { backgroundColor: dark, padding: 15, borderRadius: 11, alignItems: 'center', marginTop: 14 },
-  buttonText: { color: gold, fontWeight: '900' },
-  nav: { flexDirection: 'row', justifyContent: 'space-around', padding: 16, backgroundColor: dark },
-  navText: { color: '#eee', fontWeight: '700' },
-  navActive: { color: gold },
-  notice: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginTop: 20, borderWidth: 1, borderColor: '#E8E1D4' },
-  noticeTitle: { color: dark, fontWeight: '800', fontSize: 17 },
+  safe: {
+    flex: 1,
+    backgroundColor: '#F7F5F0',
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: dark,
+  },
+  header: {
+    backgroundColor: dark,
+    alignItems: 'center',
+    padding: 17,
+    borderBottomWidth: 2,
+    borderBottomColor: gold,
+  },
+  logo: {
+    fontSize: 29,
+    fontWeight: '900',
+    letterSpacing: 5,
+    color: gold,
+  },
+  tag: {
+    fontSize: 9,
+    color: '#eee',
+    letterSpacing: 2,
+    marginTop: 5,
+  },
+  pad: {
+    padding: 16,
+    paddingBottom: 30,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: dark,
+    marginVertical: 8,
+  },
+  muted: {
+    color: '#777',
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 4,
+  },
+  body: {
+    fontSize: 15,
+    lineHeight: 23,
+    marginTop: 12,
+    color: '#333',
+  },
+  price: {
+    color: '#8A682B',
+    fontWeight: '800',
+    fontSize: 16,
+    marginTop: 9,
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    overflow: 'hidden',
+    marginTop: 15,
+    borderWidth: 1,
+    borderColor: '#E8E1D4',
+  },
+  photo: {
+    height: 185,
+    width: '100%',
+    backgroundColor: '#ddd',
+  },
+  hero: {
+    height: 245,
+    width: '100%',
+    borderRadius: 14,
+    marginTop: 12,
+  },
+  placeholder: {
+    backgroundColor: dark,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardContent: {
+    padding: 14,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: dark,
+  },
+  link: {
+    color: '#8A682B',
+    fontWeight: '800',
+    marginTop: 10,
+  },
+  input: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 10,
+    padding: 13,
+    marginTop: 10,
+  },
+  button: {
+    backgroundColor: dark,
+    padding: 15,
+    borderRadius: 11,
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  buttonText: {
+    color: gold,
+    fontWeight: '900',
+  },
+  nav: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    padding: 16,
+    backgroundColor: dark,
+  },
+  navText: {
+    color: '#eee',
+    fontWeight: '700',
+  },
+  navActive: {
+    color: gold,
+  },
+  notice: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: '#E8E1D4',
+  },
+  noticeTitle: {
+    color: dark,
+    fontWeight: '800',
+    fontSize: 17,
+  },
 });
