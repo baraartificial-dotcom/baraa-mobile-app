@@ -1,4 +1,4 @@
-# Logs
+ni# Logs
 logs
 *.log
 npm-debug.log*
@@ -155,3 +155,8 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Environment variables - protect Supabase credentials
+.env
+.env.*
+!.env.example
