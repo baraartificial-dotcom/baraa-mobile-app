@@ -3,6 +3,7 @@
   "expo": {
     "name": "BARA’A",
     "slug": "baraa-mobile-app",
+    "scheme": "com.baraartificial.baraa",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
