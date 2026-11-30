@@ -58,6 +58,7 @@ export default function App() {
   const [fullName, setFullName] = useState('');
   const [signup, setSignup] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState('');
   const isAdmin = session?.user.id === ADMIN_ID;
 
   useEffect(() => {
