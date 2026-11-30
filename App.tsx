@@ -154,6 +154,39 @@ async function authenticate() {
     'Code envoyé',
     'Un code de vérification SMS a été demandé pour ton numéro.'
   );
+
+async function verifyOtp() {
+  const cleanOtp = otp.trim();
+
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    Alert.alert(
+      'Code incorrect',
+      'Saisis le code SMS à 6 chiffres.'
+    );
+    return;
+  }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: phone.trim(),
+    token: cleanOtp,
+    type: 'sms',
+  });
+
+  if (error) {
+    Alert.alert('Vérification échouée', error.message);
+    return;
+  }
+
+  setOtp('');
+  setOtpSent(false);
+  setSession(data.session);
+
+  Alert.alert(
+    'Compte vérifié',
+    'Bienvenue chez BARA’A !'
+  );
+}
+
 }
 
 
