@@ -53,10 +53,11 @@ export default function App() {
   const [selected, setSelected] = useState<Appartement | null>(null);
   const [tab, setTab] = useState<Tab>('Accueil');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [signup, setSignup] = useState(false);
-
+  const [otpSent, setOtpSent] = useState(false);
   const isAdmin = session?.user.id === ADMIN_ID;
 
   useEffect(() => {
@@ -117,38 +118,43 @@ export default function App() {
   useEffect(() => {
     loadApartments();
   }, [loadApartments, session]);
+  
+async function authenticate() {
+  const cleanPhone = phone.trim();
 
-  async function authenticate() {
-    if (!email.trim() || !password) {
-      Alert.alert(
-        'Compte',
-        'Saisis ton adresse e-mail et ton mot de passe.'
-      );
-      return;
-    }
-
-    const result = signup
-      ? await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: fullName.trim() },
-          },
-        })
-      : await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-    if (result.error) {
-      Alert.alert('Compte', result.error.message);
-    } else if (signup && !result.data.session) {
-      Alert.alert(
-        'Confirmation',
-        'Vérifie ta boîte e-mail pour confirmer ton compte.'
-      );
-    }
+  if (!cleanPhone) {
+    Alert.alert(
+      'Compte',
+      'Saisis ton numéro de téléphone et ton mot de passe.'
+    );
+    return;
   }
+
+  if (signup && !fullName.trim()) {
+    Alert.alert('Compte', 'Saisis ton nom complet.');
+    return;
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    phone: cleanPhone,
+    options: {
+      shouldCreateUser: signup,
+      data: signup ? { full_name: fullName.trim() } : undefined,
+    },
+  });
+
+  if (error) {
+    Alert.alert('Erreur', error.message);
+    return;
+  }
+
+  setOtpSent(true);
+  Alert.alert(
+    'Code envoyé',
+    'Un code de vérification SMS a été demandé pour ton numéro.'
+  );
+}
+
 
   async function logout() {
     const { error } = await supabase.auth.signOut();
@@ -364,11 +370,11 @@ export default function App() {
 
               <TextInput
                 style={styles.input}
-                placeholder="E-mail"
+                placeholder="Numéro de telephone"
                 autoCapitalize="none"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
+                keyboardType="phone-pad"
+                value={phone}
+                onChangeText={setPhone}
               />
 
               <TextInput
