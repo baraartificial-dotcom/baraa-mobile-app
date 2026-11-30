@@ -91,11 +91,6 @@ export default function App() {
   }, []);
 
   const loadApartments = useCallback(async () => {
-    if (!session) {
-      setItems([]);
-      return;
-    }
-
     setLoadingApartments(true);
 
     const { data, error } = await supabase
@@ -120,11 +115,7 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    if (session) {
-      loadApartments();
-    } else {
-      setItems([]);
-    }
+    loadApartments();
   }, [loadApartments, session]);
 
   async function authenticate() {
@@ -195,10 +186,11 @@ export default function App() {
       <StatusBar style="light" />
 
       <View style={styles.header}>
-        <Text style={styles.logo}>BARA’A</Text>
-        <Text style={styles.tag}>
-          CONFORT · SÉCURITÉ · SÉRÉNITÉ
-        </Text>
+        <Image
+          source={require('./assets/logo.png')}
+          style={styles.headerImage}
+          resizeMode="cover"
+        />
       </View>
 
       {selected ? (
@@ -452,6 +444,10 @@ const styles = StyleSheet.create({
     padding: 17,
     borderBottomWidth: 2,
     borderBottomColor: gold,
+  },
+  headerImage: {
+    width: '100%',
+    height: 150,
   },
   logo: {
     fontSize: 29,
