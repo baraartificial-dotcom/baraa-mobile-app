@@ -50,6 +50,7 @@ export default function App() {
   const [busy, setBusy] = useState(true);
   const [loadingApartments, setLoadingApartments] = useState(false);
   const [items, setItems] = useState<Appartement[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [selected, setSelected] = useState<Appartement | null>(null);
   const [tab, setTab] = useState<Tab>('Accueil');
   const [email, setEmail] = useState('');
@@ -60,7 +61,21 @@ export default function App() {
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const isAdmin = session?.user.id === ADMIN_ID;
+const filteredItems = items.filter((item) => {
+  const query = searchQuery.trim().toLowerCase();
 
+  if (!query) return true;
+
+  return [
+    item.nom,
+    item.type,
+    item.quartier,
+    item.adresse,
+    item.localisation,
+  ]
+    .filter(Boolean)
+    .some((value) => value!.toLowerCase().includes(query));
+});
   useEffect(() => {
     let mounted = true;
 
@@ -186,13 +201,36 @@ async function authenticate() {
     }
   }
 
-  if (busy) {
-    return (
-      <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={gold} size="large" />
-      </SafeAreaView>
-    );
-  }
+ if (busy) {
+  return (
+    <SafeAreaView style={styles.center}>
+      <StatusBar style="light" />
+
+      <Text style={styles.logo}>BARA’A</Text>
+
+      <Text style={styles.tag}>
+        CONFORT · SÉCURITÉ · SÉRÉNITÉ
+      </Text>
+
+      <ActivityIndicator
+        color={gold}
+        size="large"
+        style={{ marginTop: 35 }}
+      />
+
+      <Text
+        style={{
+          color: '#FFFFFF',
+          fontSize: 14,
+          marginTop: 16,
+          fontWeight: '600',
+        }}
+      >
+        Préparation de votre espace…
+      </Text>
+    </SafeAreaView>
+  );
+} 
 
   if (tab === 'Administration' && session && isAdmin) {
     return (
