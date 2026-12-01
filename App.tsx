@@ -121,74 +121,59 @@ export default function App() {
   }, [loadApartments, session]);
   
 async function authenticate() {
-  const cleanPhone = phone.trim();
+    const cleanPhone = phone.trim();
 
-  if (!cleanPhone) {
-    Alert.alert(
-      'Compte',
-      'Saisis ton numéro de téléphone et ton mot de passe.'
-    );
-    return;
+    if (!cleanPhone) {
+      Alert.alert('Compte', 'Saisis ton numéro de téléphone.');
+      return;
+    }
+
+    if (signup && !fullName.trim()) {
+      Alert.alert('Compte', 'Saisis ton nom complet.');
+      return;
+    }
+
+    const { error } = await supabase.auth.signInWithOtp({
+      phone: cleanPhone,
+      options: {
+        shouldCreateUser: signup,
+        data: signup ? { full_name: fullName.trim() } : undefined,
+      },
+    });
+
+    if (error) {
+      Alert.alert('Erreur SMS', error.message);
+      return;
+    }
+
+    setOtpSent(true);
+    Alert.alert('Code demandé', 'Un code SMS à 6 chiffres a été demandé.');
   }
 
-  if (signup && !fullName.trim()) {
-    Alert.alert('Compte', 'Saisis ton nom complet.');
-    return;
+  async function verifyOtp() {
+    const cleanOtp = otp.trim();
+
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      Alert.alert('Code incorrect', 'Saisis les 6 chiffres reçus par SMS.');
+      return;
+    }
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: phone.trim(),
+      token: cleanOtp,
+      type: 'sms',
+    });
+
+    if (error) {
+      Alert.alert('Vérification échouée', error.message);
+      return;
+    }
+
+    setOtp('');
+    setOtpSent(false);
+    setSession(data.session);
+    Alert.alert('Compte vérifié', 'Bienvenue chez BARA’A !');
   }
-
-  const { error } = await supabase.auth.signInWithOtp({
-    phone: cleanPhone,
-    options: {
-      shouldCreateUser: signup,
-      data: signup ? { full_name: fullName.trim() } : undefined,
-    },
-  });
-
-  if (error) {
-    Alert.alert('Erreur', error.message);
-    return;
-  }
-
-  setOtpSent(true);
-  Alert.alert(
-    'Code envoyé',
-    'Un code de vérification SMS a été demandé pour ton numéro.'
-  );
-
-async function verifyOtp() {
-  const cleanOtp = otp.trim();
-
-  if (!/^\d{6}$/.test(cleanOtp)) {
-    Alert.alert(
-      'Code incorrect',
-      'Saisis le code SMS à 6 chiffres.'
-    );
-    return;
-  }
-
-  const { data, error } = await supabase.auth.verifyOtp({
-    phone: phone.trim(),
-    token: cleanOtp,
-    type: 'sms',
-  });
-
-  if (error) {
-    Alert.alert('Vérification échouée', error.message);
-    return;
-  }
-
-  setOtp('');
-  setOtpSent(false);
-  setSession(data.session);
-
-  Alert.alert(
-    'Compte vérifié',
-    'Bienvenue chez BARA’A !'
-  );
-}
-
-}
-
 
   async function logout() {
     const { error } = await supabase.auth.signOut();
@@ -411,22 +396,43 @@ async function verifyOtp() {
                 onChangeText={setPhone}
               />
 
-              <TextInput
-                style={styles.input}
-                placeholder="Mot de passe"
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-              />
+  {otpSent ? (
+    <>
+      <TextInput
+        style={styles.input}
+        placeholder="Code SMS à 6 chiffres"
+        keyboardType="number-pad"
+        maxLength={6}
+        value={otp}
+        onChangeText={setOtp}
+      />
 
-              <TouchableOpacity
-                style={styles.button}
-                onPress={authenticate}
-              >
-                <Text style={styles.buttonText}>
-                  {signup ? 'Créer mon compte' : 'Se connecter'}
-                </Text>
-              </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={verifyOtp}
+      >
+        <Text style={styles.buttonText}>
+          Vérifier le code
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => {
+        setOtp('');
+        setOtpSent(false);
+      }}>
+        <Text style={styles.link}>Retour</Text>
+      </TouchableOpacity>
+    </>
+  ) : (
+    <TouchableOpacity
+      style={styles.button}
+      onPress={authenticate}
+    >
+      <Text style={styles.buttonText}>
+        {signup ? 'Créer mon compte' : 'Recevoir mon code SMS'}
+      </Text>
+    </TouchableOpacity>
+  )}
 
               <TouchableOpacity onPress={() => setSignup(!signup)}>
                 <Text style={styles.link}>
