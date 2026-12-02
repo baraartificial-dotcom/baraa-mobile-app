@@ -255,12 +255,12 @@ async function authenticate() {
     color: '#101B3A',
     fontSize: 34,
     fontWeight: '900',
-    letterSpacing: 9,
+    letterSpacing: 4,
     textAlign: 'center',
     marginBottom: 24,
   }}
 >
-  B  A  R  A  ‘  A
+  B A R A ‘ A
 </Text>
 
 <Text
@@ -590,13 +590,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 25,
     paddingHorizontal: 15,
-    borderBottomWidth: 2,
+    borderBottomWidth: 0,
 borderBottomColor: '#C9A45C',
   },
   logo: {
     fontSize: 34,
     fontWeight: '900',
-    letterSpacing: 12,
+    letterSpacing: 2,
     color: '#101B3A',
     textAlign: 'center',
   },

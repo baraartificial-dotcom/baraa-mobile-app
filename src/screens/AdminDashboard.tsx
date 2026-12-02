@@ -144,7 +144,7 @@ export default function AdminDashboard({
         </Text>
 
         {loading ? (
-          <ActivityIndicator color={gold} size="large" />
+          <ActivityIndicator color="#000000" size="large" />
         ) : (
           <View style={styles.grid}>
             {cards.map((card) => (
