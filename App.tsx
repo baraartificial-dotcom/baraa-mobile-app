@@ -1,4 +1,4 @@
-
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -45,7 +45,82 @@ const dark = '#101010';
 const formatCfa = (value: number | null) =>
   `${Number(value ?? 0).toLocaleString('fr-FR')} F CFA`;
 
+const BaraaMenu = () => {
+  const menuItems = [
+    { label: 'Hébergement', icon: 'bed-outline' },
+    { label: 'Hôtel', icon: 'business-outline' },
+    { label: 'Résidence Confort', icon: 'home-outline' },
+    { label: 'Service Professionnel', icon: 'briefcase-outline' },
+  ] as const;
+
+  return (
+    <View style={menuStyles.wrapper}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={menuStyles.container}
+      >
+        {menuItems.map((item, index) => (
+          <View key={item.label} style={menuStyles.item}>
+            <Ionicons
+              name={item.icon}
+              size={32}
+              color="#FFFFFF"
+            />
+            <Text style={menuStyles.label}>
+              {item.label}
+            </Text>
+            {index < menuItems.length - 1 && (
+              <View style={menuStyles.separator} />
+            )}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+const menuStyles = StyleSheet.create({
+  wrapper: {
+    marginHorizontal: 20,
+    marginTop: 22,
+    marginBottom: 18,
+    backgroundColor: '#061D49',
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
+  container: {
+    alignItems: 'center',
+    paddingHorizontal: 5,
+  },
+  item: {
+    width: 135,
+    minHeight: 112,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    position: 'relative',
+  },
+  label: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  separator: {
+    position: 'absolute',
+    right: 0,
+    top: 18,
+    bottom: 18,
+    width: 1,
+    backgroundColor: 'rgba(255,255,255,0.55)',
+  },
+});
+
 export default function App() {
+
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(true);
   const [loadingApartments, setLoadingApartments] = useState(false);
