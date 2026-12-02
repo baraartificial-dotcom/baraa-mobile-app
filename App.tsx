@@ -134,7 +134,7 @@ const filteredItems = items.filter((item) => {
   useEffect(() => {
     loadApartments();
   }, [loadApartments, session]);
-  
+
 async function authenticate() {
     const cleanPhone = phone.trim();
 
@@ -230,7 +230,7 @@ async function authenticate() {
       </Text>
     </SafeAreaView>
   );
-} 
+}
 
   if (tab === 'Administration' && session && isAdmin) {
     return (
@@ -249,11 +249,56 @@ async function authenticate() {
       <StatusBar style="light" />
 
       <View style={styles.header}>
-        <Image
-          source={require('./assets/logo.png')}
-          style={styles.headerImage}
-          resizeMode="cover"
-        />
+
+<Text
+  style={{
+    color: '#101B3A',
+    fontSize: 34,
+    fontWeight: '900',
+    letterSpacing: 9,
+    textAlign: 'center',
+    marginBottom: 24,
+  }}
+>
+  B  A  R  A  ‘  A
+</Text>
+
+<Text
+  style={{
+    color: '#101B3A',
+    fontSize: 21,
+    fontWeight: '800',
+    textAlign: 'center',
+  }}
+>
+  Bienvenue dans votre maison
+</Text>
+
+<Text
+  style={{
+    color: '#C18A16',
+    fontSize: 20,
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 10,
+  }}
+>
+  Votre confort, notre priorité
+</Text>
+
+<Text
+  style={{
+    color: '#101B3A',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 18,
+    letterSpacing: 1,
+  }}
+>
+  Confort  •  Sécurité  •  Sérénité
+</Text>
+
       </View>
 
       {selected ? (
@@ -329,13 +374,30 @@ async function authenticate() {
         </ScrollView>
       ) : tab === 'Accueil' ? (
         <FlatList
-          data={items}
+          data={filteredItems}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.pad}
           onRefresh={loadApartments}
           refreshing={loadingApartments}
           ListHeaderComponent={
             <>
+            <TextInput
+  value={searchQuery}
+  onChangeText={setSearchQuery}
+  placeholder="Rechercher un logement ou un quartier..."
+  placeholderTextColor="#888"
+  style={{
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DDDDDD',
+    borderRadius: 14,
+    padding: 16,
+    marginTop: 20,
+    marginBottom: 20,
+    fontSize: 14,
+    color: '#101010',
+  }}
+/>
               <Text style={styles.title}>Nos appartements</Text>
               <Text style={styles.muted}>
                 Découvrez nos logements meublés à Bamako.
@@ -522,28 +584,106 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: dark,
   },
-  header: {
-    backgroundColor: dark,
+    header: {
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    padding: 17,
+    justifyContent: 'center',
+    paddingVertical: 25,
+    paddingHorizontal: 15,
     borderBottomWidth: 2,
-    borderBottomColor: gold,
-  },
-  headerImage: {
-    width: '100%',
-    height: 150,
+borderBottomColor: '#C9A45C',
   },
   logo: {
-    fontSize: 29,
+    fontSize: 34,
     fontWeight: '900',
-    letterSpacing: 5,
-    color: gold,
+    letterSpacing: 12,
+    color: '#101B3A',
+    textAlign: 'center',
   },
   tag: {
-    fontSize: 9,
-    color: '#eee',
-    letterSpacing: 2,
-    marginTop: 5,
+    fontSize: 13,
+    color: '#101B3A',
+    letterSpacing: 1,
+    marginTop: 18,
+    textAlign: 'center',
+  },
+    brandName: {
+    color: '#101828',
+    fontSize: 25,
+    fontWeight: '900',
+    letterSpacing: 3,
+    textAlign: 'center',
+  },
+
+  architectureMark: {
+    height: 112,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+
+  markSideLight: {
+    width: 19,
+    height: 55,
+    backgroundColor: '#D9DDE5',
+    transform: [{ skewY: '-12deg' }],
+    marginHorizontal: 1,
+  },
+
+  markSideDark: {
+    width: 29,
+    height: 76,
+    backgroundColor: '#101010',
+    transform: [{ skewY: '-12deg' }],
+    marginHorizontal: 1,
+  },
+
+  markMainLight: {
+    width: 23,
+    height: 76,
+    backgroundColor: '#D9DDE5',
+    transform: [{ skewY: '-12deg' }],
+    marginHorizontal: 1,
+  },
+
+  markMainDark: {
+    width: 38,
+    height: 105,
+    backgroundColor: '#101010',
+    transform: [{ skewY: '-12deg' }],
+    marginHorizontal: 1,
+  },
+
+  welcomeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+
+  homeSymbol: {
+    color: '#C9A45C',
+    fontSize: 27,
+    fontWeight: '900',
+    marginRight: 7,
+  },
+
+  welcomeText: {
+    color: '#101828',
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+
+  priorityText: {
+    color: '#B8860B',
+    fontSize: 19,
+    fontWeight: '700',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 12,
   },
   pad: {
     padding: 16,
