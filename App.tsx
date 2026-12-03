@@ -621,29 +621,7 @@ async function authenticate() {
         </ScrollView>
       )}
 
-      {!selected && (
-        <View style={styles.nav}>
-          {(
-            isAdmin
-              ? (['Accueil', 'Compte', 'Administration'] as Tab[])
-              : (['Accueil', 'Compte'] as Tab[])
-          ).map((name) => (
-            <TouchableOpacity
-              key={name}
-              onPress={() => setTab(name)}
-            >
-              <Text
-                style={[
-                  styles.navText,
-                  tab === name && styles.navActive,
-                ]}
-              >
-                {name === 'Administration' ? 'Admin' : name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
+   {!selected && <BaraaMenu />}
     </SafeAreaView>
   );
 }
